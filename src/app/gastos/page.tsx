@@ -1128,11 +1128,14 @@ function CuentaCorrientePersonal({ persona, onEditar, onCerrar }: { persona: Per
     return `${r.huesped}${u ? ` · ${u.nombre}` : ""}`;
   }
 
+  // Fecha con la que se registran los pagos (editable: sirve para cargar pagos viejos).
+  const [fechaPago, setFechaPago] = useState(hoyISO());
+
   function pagar(id: string, pagar: boolean) {
-    updateGasto(id, { pagado: pagar, pagadoFecha: pagar ? hoyISO() : undefined });
+    updateGasto(id, { pagado: pagar, pagadoFecha: pagar ? fechaPago : undefined });
   }
   function pagarTodo() {
-    movimientos.filter((g) => !g.pagado).forEach((g) => updateGasto(g.id, { pagado: true, pagadoFecha: hoyISO() }));
+    movimientos.filter((g) => !g.pagado).forEach((g) => updateGasto(g.id, { pagado: true, pagadoFecha: fechaPago }));
   }
 
   return (
@@ -1160,6 +1163,12 @@ function CuentaCorrientePersonal({ persona, onEditar, onCerrar }: { persona: Per
           </div>
         </div>
 
+        {puedeEdit && (
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">{t("Fecha de pago")}</span>
+            <input type="date" value={fechaPago} onChange={(e) => setFechaPago(e.target.value)} className="input flex-1" />
+          </div>
+        )}
         {puedeEdit && debe > 0 && (
           <button onClick={pagarTodo} className="btn-primario w-full">{t("Registrar pago de todo lo pendiente")} (${debe.toLocaleString("es-AR")})</button>
         )}
@@ -1172,9 +1181,16 @@ function CuentaCorrientePersonal({ persona, onEditar, onCerrar }: { persona: Per
               <div key={g.id} className="flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-700/70 p-2">
                 <div className="min-w-0 flex-1">
                   <div className="text-sm text-slate-700 dark:text-slate-200 truncate">{refReserva(g.claveOrigen) || g.descripcion}</div>
-                  <div className="text-[11px] text-slate-400 dark:text-slate-500">
-                    {formatearFecha(g.fecha)} · ${g.monto.toLocaleString("es-AR")}
-                    {g.pagado && g.pagadoFecha && <span className="text-emerald-600 dark:text-emerald-400"> · {t("pagado")} {formatearFecha(g.pagadoFecha)}</span>}
+                  <div className="text-[11px] text-slate-400 dark:text-slate-500 flex items-center gap-1 flex-wrap">
+                    <span>{formatearFecha(g.fecha)} · ${g.monto.toLocaleString("es-AR")}</span>
+                    {g.pagado && (
+                      <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                        · {t("pagado")}
+                        {puedeEdit
+                          ? <input type="date" value={g.pagadoFecha ?? ""} onChange={(e) => updateGasto(g.id, { pagadoFecha: e.target.value || undefined })} className="bg-transparent border border-emerald-300/50 dark:border-emerald-500/30 rounded px-1 py-0.5 text-emerald-700 dark:text-emerald-300" />
+                          : g.pagadoFecha && formatearFecha(g.pagadoFecha)}
+                      </span>
+                    )}
                   </div>
                 </div>
                 {puedeEdit && (

@@ -411,6 +411,7 @@ const GASTOS: Record<string, string> = {
   "Editar datos": "Daten bearbeiten",
   "A pagar": "Zu zahlen",
   "Registrar pago de todo lo pendiente": "Zahlung aller offenen Beträge erfassen",
+  "Fecha de pago": "Zahlungsdatum",
   "Todavía no tiene comisiones. Asignale una en una reserva.": "Noch keine Provisionen. Weise ihr eine bei einer Buchung zu.",
   "pagado": "bezahlt",
   "deshacer": "rückgängig",
