@@ -253,9 +253,28 @@ export default function FormReserva({
           </p>
         )}
         {choque && (
-          <div className="rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-sm p-3">
-            ⚠ {t("Se superpone con la reserva de")} <b>{choque.huesped}</b> (
-            {formatearFecha(choque.checkIn)} → {formatearFecha(choque.checkOut)}). {t("No se puede guardar para evitar un")} <b>{t("doble booking")}</b>.
+          <div className="rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-sm p-3 space-y-1">
+            {/* Quién ocupa: un bloqueo importado no es "una reserva de alguien". */}
+            <p>
+              ⚠{" "}
+              {choque.id.startsWith("bloqueo-") ? (
+                <>{t("Esas fechas están ocupadas en el calendario de")} <b>{choque.canal}</b>.</>
+              ) : (
+                <>{t("Se superpone con la reserva de")} <b>{choque.huesped}</b>.</>
+              )}
+            </p>
+            {/* El consejo depende de por qué lado se pisa: si entrás tarde o si te vas tarde. */}
+            {checkIn >= choque.checkIn ? (
+              <p>
+                {t("Está ocupado hasta la mañana del")} <b>{formatearFecha(choque.checkOut)}</b>.{" "}
+                {t("Podés entrar ese mismo día a la tarde.")}
+              </p>
+            ) : (
+              <p>
+                {t("Entra alguien el")} <b>{formatearFecha(choque.checkIn)}</b>.{" "}
+                {t("Tu reserva tiene que terminar ese día a la mañana o antes.")}
+              </p>
+            )}
           </div>
         )}
 
