@@ -47,6 +47,30 @@ export default function Calendario({
     return bloqueos.find((b) => diaOcupado(iso, b.desde, b.hasta));
   }
 
+  // Un alquiler termina a la mañana y otro puede arrancar a la tarde: el día de
+  // fin nunca es noche ocupada. Vale igual para una reserva propia (check-out)
+  // que para un bloqueo importado (hasta), así que los tratamos igual.
+  type Ocupante = { id: string; nombre: string; color: { bg: string; texto: string; hex: string } };
+  const GRIS = { bg: "bg-slate-300 dark:bg-slate-500", texto: "text-slate-700 dark:text-slate-100", hex: "#94a3b8" };
+  const colorDe = (canal: string) => COLOR_CANAL[canal as Canal] ?? GRIS;
+  const deReserva = (r: Reserva): Ocupante => ({ id: r.id, nombre: `${r.huesped} · ${t(r.canal)}`, color: colorDe(r.canal) });
+  const deBloqueo = (b: Bloqueo): Ocupante => ({ id: "bloq-" + b.id, nombre: `${t("Bloqueado")} · ${b.plataforma}`, color: colorDe(b.plataforma) });
+
+  // Quién pasa la noche de ese día.
+  function ocupaNoche(iso: string): Ocupante | null {
+    const r = reservaEnDia(iso);
+    if (r) return deReserva(r);
+    const b = bloqueoEnDia(iso);
+    return b ? deBloqueo(b) : null;
+  }
+  // Quién se va esa mañana (deja la tarde libre).
+  function seVa(iso: string): Ocupante | null {
+    const r = reservas.find((x) => x.checkOut === iso);
+    if (r) return deReserva(r);
+    const b = bloqueos.find((x) => x.hasta === iso);
+    return b ? deBloqueo(b) : null;
+  }
+
   return (
     <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700/70 shadow-sm p-4">
       <div className="flex items-center justify-between mb-4">
@@ -72,9 +96,8 @@ export default function Calendario({
       <div className="grid grid-cols-7 gap-1">
         {celdas.map((c) => {
           // Quién pasa la noche (ocupa el día) y quién se va esa mañana.
-          const noche = reservaEnDia(c.iso);
-          const salida = reservas.find((r) => r.checkOut === c.iso) ?? null;
-          const bloq = !noche && !salida ? bloqueoEnDia(c.iso) : null;
+          const noche = ocupaNoche(c.iso);
+          const salida = seVa(c.iso);
           const esHoy = c.iso === hoy;
           const corte = noche && salida && noche.id !== salida.id;
 
@@ -84,36 +107,33 @@ export default function Calendario({
 
           if (corte) {
             // Día de transición: se va uno (mañana) y entra otro (tarde) → diagonal.
-            const a = COLOR_CANAL[salida!.canal].hex;
-            const b = COLOR_CANAL[noche!.canal].hex;
             style = {
-              background: `linear-gradient(135deg, ${a} 0 48%, transparent 48% 52%, ${b} 52% 100%)`,
+              background: `linear-gradient(135deg, ${salida!.color.hex} 0 48%, transparent 48% 52%, ${noche!.color.hex} 52% 100%)`,
               textShadow: "0 1px 2px rgba(0,0,0,0.5)",
             };
             clases = "text-white font-bold";
-            title = `Sale ${salida!.huesped} · Entra ${noche!.huesped}`;
+            title = `${t("Sale")} ${salida!.nombre} · ${t("Entra")} ${noche!.nombre}`;
           } else if (noche) {
-            const col = COLOR_CANAL[noche.canal];
-            clases = `${col.bg} ${col.texto} font-semibold`;
-            title = `${noche.huesped} · ${noche.canal}`;
+            clases = `${noche.color.bg} ${noche.color.texto} font-semibold`;
+            title = noche.nombre;
           } else if (salida) {
-            // Se va alguien y no entra nadie: media celda (mañana ocupada).
-            const a = COLOR_CANAL[salida.canal].hex;
-            style = { background: `linear-gradient(135deg, ${a}cc 0 48%, transparent 48%)` };
+            // Se va alguien y no entra nadie: media celda (mañana ocupada, tarde libre).
+            style = { background: `linear-gradient(135deg, ${salida.color.hex}cc 0 48%, transparent 48%)` };
             clases = "text-slate-700 dark:text-slate-200 font-semibold";
-            title = `Sale ${salida.huesped}`;
-          } else if (bloq) {
-            // Día ocupado por un bloqueo importado (Airbnb/Booking…).
-            const col = COLOR_CANAL[bloq.plataforma as Canal];
-            clases = col ? `${col.bg} ${col.texto} font-semibold` : "bg-slate-300 dark:bg-slate-500 text-slate-700 dark:text-slate-100 font-semibold";
-            title = `Bloqueado · ${bloq.plataforma}`;
+            title = `${t("Sale")} ${salida.nombre}`;
           }
 
           const onClick = () => {
-            if (noche && onClickReserva) onClickReserva(noche);
-            else if (salida && onClickReserva) onClickReserva(salida);
-            else if (bloq && onClickBloqueo) onClickBloqueo(bloq);
-            else if (onClickDia) onClickDia(c.iso);
+            // Prioridad: quien ocupa la noche; si no, quien se va esa mañana.
+            const foco = noche ?? salida;
+            if (!foco) { if (onClickDia) onClickDia(c.iso); return; }
+            if (foco.id.startsWith("bloq-")) {
+              const b = bloqueos.find((x) => "bloq-" + x.id === foco.id);
+              if (b && onClickBloqueo) onClickBloqueo(b);
+            } else {
+              const r = reservas.find((x) => x.id === foco.id);
+              if (r && onClickReserva) onClickReserva(r);
+            }
           };
 
           return (
@@ -143,6 +163,13 @@ export default function Calendario({
             {t(canal)}
           </div>
         ))}
+        <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+          <span
+            className="w-2.5 h-2.5 rounded-sm border border-slate-300 dark:border-slate-600"
+            style={{ background: "linear-gradient(135deg, #64748bcc 0 48%, transparent 48%)" }}
+          />
+          {t("Media celda = se va a la mañana, la tarde queda libre")}
+        </div>
       </div>
     </div>
   );

@@ -817,6 +817,10 @@ const CALENDARIO_MEDIOS: Record<string, string> = {
   // Días de la semana (abreviados)
   "Lun": "Mo", "Mar": "Di", "Mié": "Mi", "Jue": "Do", "Vie": "Fr", "Sáb": "Sa", "Dom": "So",
   "Días con color = ocupado:": "Farbige Tage = belegt:",
+  "Sale": "Abreise",
+  "Entra": "Anreise",
+  "Bloqueado": "Blockiert",
+  "Media celda = se va a la mañana, la tarde queda libre": "Halbes Feld = Abreise morgens, nachmittags wieder frei",
   // Medios de pago (los comunes)
   "Efectivo": "Bargeld",
   "Transferencia": "Überweisung",
