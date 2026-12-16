@@ -11,6 +11,7 @@ export default function Planillas() {
   const hoy = new Date();
   const [anio, setAnio] = useState(hoy.getFullYear());
   const [mes, setMes] = useState(hoy.getMonth()); // 0-11
+  const [vista, setVista] = useState<"entradas" | "limpiezas">("entradas");
 
   const orden = useMemo(
     () => [...unidades].sort((a, b) => a.nombre.localeCompare(b.nombre, "es")),
@@ -29,6 +30,20 @@ export default function Planillas() {
 
   const etiquetaMes = `${t(nombreMes(mes))} ${anio}`;
   const diaCorto = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+  const tituloVista = vista === "entradas" ? t("Entradas y salidas") : t("Limpiezas");
+
+  // El título del documento es el nombre que propone el navegador al guardar
+  // el PDF, así que lo dejamos con la planilla y el mes antes de imprimir.
+  function imprimir() {
+    const previo = document.title;
+    document.title = `${tituloVista} · ${etiquetaMes}`;
+    const restaurar = () => {
+      document.title = previo;
+      window.removeEventListener("afterprint", restaurar);
+    };
+    window.addEventListener("afterprint", restaurar);
+    window.print();
+  }
 
   if (!cargado) return <p className="text-slate-500 dark:text-slate-400">{t("Cargando…")}</p>;
 
@@ -39,9 +54,9 @@ export default function Planillas() {
       {/* Controles: no se imprimen */}
       <div className="no-print space-y-3">
         <div>
-          <h1 className="font-display text-2xl font-semibold text-slate-800 dark:text-slate-100">{t("Planillas del mes")}</h1>
+          <h1 className="font-display text-2xl font-semibold text-slate-800 dark:text-slate-100">{t("PDFs de gestión")}</h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            {t("Para imprimir y colgar: el calendario de entradas y salidas, y la grilla de limpiezas.")}
+            {t("Elegí el mes y la planilla. Cada una se guarda como su propio PDF.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -50,7 +65,19 @@ export default function Planillas() {
             <span className="px-2 text-sm font-medium text-slate-700 dark:text-slate-200 capitalize min-w-[9rem] text-center">{etiquetaMes}</span>
             <button onClick={() => mover(1)} className="px-3 py-1.5 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100" aria-label={t("Mes siguiente")}>›</button>
           </div>
-          <button onClick={() => window.print()} className="btn-primario">{t("Imprimir / Guardar PDF")}</button>
+          {/* Cada planilla es su propio PDF: se elige una y se imprime sola. */}
+          <div className="flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-0.5">
+            {([["entradas", t("Entradas y salidas")], ["limpiezas", t("Limpiezas")]] as const).map(([k, etiqueta]) => (
+              <button
+                key={k}
+                onClick={() => setVista(k)}
+                className={`px-3 py-1 text-sm rounded-md transition ${vista === k ? "bg-teal-600 text-white" : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"}`}
+              >
+                {etiqueta}
+              </button>
+            ))}
+          </div>
+          <button onClick={imprimir} className="btn-primario">{t("Imprimir / Guardar PDF")}</button>
         </div>
         {orden.length === 0 && (
           <p className="text-sm text-amber-600">{t("Todavía no hay unidades cargadas.")}</p>
@@ -58,6 +85,7 @@ export default function Planillas() {
       </div>
 
       {/* ---------- Planilla 1: entradas y salidas ---------- */}
+      {vista === "entradas" && (
       <section className="planilla">
         <Encabezado titulo={t("Entradas y salidas")} mes={etiquetaMes} />
         <p className="leyenda">
@@ -83,9 +111,11 @@ export default function Planillas() {
           </tbody>
         </table>
       </section>
+      )}
 
       {/* ---------- Planilla 2: limpiezas ---------- */}
-      <section className="planilla salto">
+      {vista === "limpiezas" && (
+      <section className="planilla">
         <Encabezado titulo={t("Grilla de limpiezas")} mes={etiquetaMes} />
         <p className="leyenda">
           {t("X = limpieza normal / X con círculo = limpieza urgente: salida y entrada el mismo día")}
@@ -125,6 +155,7 @@ export default function Planillas() {
           </table>
         )}
       </section>
+      )}
     </div>
   );
 }
@@ -199,7 +230,6 @@ const estilosImpresion = `
   main { max-width: none !important; padding: 0 !important; }
   body { background: #fff !important; }
   .planilla { border: none; border-radius: 0; padding: 0; break-inside: avoid; }
-  .planilla + .planilla, .salto { break-before: page; }
   .grilla th, .grilla td { padding: 2.5px 2px; }
 }
 `;

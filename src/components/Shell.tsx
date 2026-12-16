@@ -183,8 +183,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             )}
             <Link
               href="/planillas"
-              aria-label="Planillas del mes"
-              title="Planillas del mes"
+              aria-label="PDFs de gestión"
+              title="PDFs de gestión"
               className={`transition ${esActivo("/planillas", pathname) ? "text-teal-600 dark:text-teal-400" : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100"}`}
             >
               <NavIcon name="printer" size={20} />

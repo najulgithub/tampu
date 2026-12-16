@@ -820,9 +820,10 @@ const CALENDARIO_MEDIOS: Record<string, string> = {
   // Días de la semana (abreviados)
   "Lun": "Mo", "Mar": "Di", "Mié": "Mi", "Jue": "Do", "Vie": "Fr", "Sáb": "Sa", "Dom": "So",
   "Días con color = ocupado:": "Farbige Tage = belegt:",
-  // Planillas del mes (para imprimir)
-  "Planillas del mes": "Monatslisten",
-  "Para imprimir y colgar: el calendario de entradas y salidas, y la grilla de limpiezas.": "Zum Ausdrucken und Aufhängen: der An- und Abreisekalender und der Reinigungsplan.",
+  // PDFs de gestión (planillas para imprimir)
+  "PDFs de gestión": "Verwaltungs-PDFs",
+  "Limpiezas": "Reinigungen",
+  "Elegí el mes y la planilla. Cada una se guarda como su propio PDF.": "Wähle Monat und Liste. Jede wird als eigenes PDF gespeichert.",
   "Mes anterior": "Vorheriger Monat",
   "Mes siguiente": "Nächster Monat",
   "Imprimir / Guardar PDF": "Drucken / Als PDF speichern",
