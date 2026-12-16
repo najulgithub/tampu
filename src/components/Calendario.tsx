@@ -124,14 +124,16 @@ export default function Calendario({
           }
 
           const onClick = () => {
-            // Prioridad: quien ocupa la noche; si no, quien se va esa mañana.
-            const foco = noche ?? salida;
-            if (!foco) { if (onClickDia) onClickDia(c.iso); return; }
-            if (foco.id.startsWith("bloq-")) {
-              const b = bloqueos.find((x) => "bloq-" + x.id === foco.id);
+            // Si alguien pasa la noche, se abre esa reserva (o el bloqueo).
+            // Si el día sólo tiene una salida, la tarde está libre: arrancamos
+            // una reserva nueva desde ese día, que es justamente para lo que
+            // sirve. La reserva que se va se sigue abriendo desde sus noches.
+            if (!noche) { if (onClickDia) onClickDia(c.iso); return; }
+            if (noche.id.startsWith("bloq-")) {
+              const b = bloqueos.find((x) => "bloq-" + x.id === noche.id);
               if (b && onClickBloqueo) onClickBloqueo(b);
             } else {
-              const r = reservas.find((x) => x.id === foco.id);
+              const r = reservas.find((x) => x.id === noche.id);
               if (r && onClickReserva) onClickReserva(r);
             }
           };
