@@ -21,13 +21,26 @@ export default function Agenda() {
   const [mesAncla, setMesAncla] = useState(hoy.slice(0, 7) + "-01"); // primer día del mes visible
   const [diaSel, setDiaSel] = useState(hoy);
   const [calcular, setCalcular] = useState<Reserva | undefined>();
+  // Período del timeline: "14d" (lo de siempre) o un "YYYY-MM" para ver el mes entero.
+  const [periodo, setPeriodo] = useState("14d");
 
   const nombreUnidad = (id: string) => unidades.find((u) => u.id === id)?.nombre ?? "—";
   const opts = { saldoDe, ajusteInflacion: config.ajusteInflacion, pagos, gastos };
 
-  // Próximos eventos (timeline): hoy → +14 días
-  const tareasProximas = generarTareas(reservas, hoy, sumarDias(hoy, 14), opts);
-  const proximasPorDia = agruparPorDia(tareasProximas);
+  // Los KPIs de arriba son siempre de hoy, no del período que se esté mirando.
+  const proximasPorDia = agruparPorDia(generarTareas(reservas, hoy, sumarDias(hoy, 14), opts));
+
+  // Timeline: los próximos 14 días, o un mes completo si se elige uno.
+  const primeroDelMes = periodo === "14d" ? "" : periodo + "-01";
+  const desdeEv = periodo === "14d" ? hoy : primeroDelMes;
+  const hastaEv = periodo === "14d" ? sumarDias(hoy, 14) : sumarDias(sumarMeses(primeroDelMes, 1), -1);
+  const tareasProximas = generarTareas(reservas, desdeEv, hastaEv, opts);
+
+  // Se puede elegir el mes actual y los once siguientes.
+  const mesesOpciones = Array.from({ length: 12 }, (_, i) => {
+    const ym = sumarMeses(hoy.slice(0, 7) + "-01", i).slice(0, 7);
+    return { ym, etiqueta: desdeISO(ym + "-01").toLocaleDateString(loc, { month: "long", year: "numeric" }) };
+  });
 
   // Tareas del mes visible (incluye relleno de la grilla, +/- una semana)
   const anio = Number(mesAncla.slice(0, 4));
@@ -60,7 +73,9 @@ export default function Agenda() {
   function etiquetaCorta(iso: string) {
     if (iso === hoy) return t("Hoy");
     if (iso === sumarDias(hoy, 1)) return t("Mañana");
-    return desdeISO(iso).toLocaleDateString(loc, { weekday: "short", day: "numeric" });
+    // Fuera del mes en curso el día solo no alcanza: "23" no dice si es de este mes o del que viene.
+    const mismoMes = iso.slice(0, 7) === hoy.slice(0, 7);
+    return desdeISO(iso).toLocaleDateString(loc, mismoMes ? { weekday: "short", day: "numeric" } : { day: "numeric", month: "short" });
   }
 
   // Detalle a la derecha de cada tarea según su tipo
@@ -132,9 +147,25 @@ export default function Agenda() {
 
       {/* Timeline de próximos eventos */}
       <section className="mb-8">
-        <h2 className="font-display text-lg font-semibold text-slate-800 dark:text-slate-100 mb-3">{t("Próximos eventos")}</h2>
+        <div className="flex items-center justify-between gap-3 mb-3">
+          <h2 className="font-display text-lg font-semibold text-slate-800 dark:text-slate-100">{t("Próximos eventos")}</h2>
+          {/* Sin esto el timeline se corta a los 14 días y no hay forma de mirar el mes que viene. */}
+          <select
+            value={periodo}
+            onChange={(e) => setPeriodo(e.target.value)}
+            className="input w-auto text-sm py-1 capitalize"
+            aria-label={t("Período")}
+          >
+            <option value="14d">{t("Próximos 14 días")}</option>
+            {mesesOpciones.map((m) => (
+              <option key={m.ym} value={m.ym} className="capitalize">{m.etiqueta}</option>
+            ))}
+          </select>
+        </div>
         {tareasProximas.length === 0 ? (
-          <p className="text-sm text-slate-400 dark:text-slate-500">{t("Sin eventos en los próximos 14 días.")} 🧉</p>
+          <p className="text-sm text-slate-400 dark:text-slate-500">
+            {periodo === "14d" ? t("Sin eventos en los próximos 14 días.") : t("Sin eventos en este mes.")} 🧉
+          </p>
         ) : (
           <div className="card p-4">
             {tareasProximas.map((ta, i) => {
